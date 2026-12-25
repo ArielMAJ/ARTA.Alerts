@@ -1,0 +1,34 @@
+name: CodeQL
+
+# Follows what people send through the code, to find where it could do harm. What it finds is in the Security tab
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  schedule:
+    # It learns to find new things without any change here
+    - cron: "41 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codeql:
+    name: CodeQL
+    permissions:
+      contents: read
+      security-events: write
+    uses: ArielMAJ/EdgeSimPy.WEB.Sys/.github/workflows/codeql.yml@dev
+    with:
+      languages: '["python", "actions"]'
+      # The keys are long and random, so nobody can guess them from a fast hash. Only a
+      # password that a person chooses needs a slow one, and there is none here
+      config: |
+        query-filters:
+          - exclude:
+              id: py/weak-sensitive-data-hashing

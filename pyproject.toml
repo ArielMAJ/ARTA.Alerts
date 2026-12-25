@@ -1,0 +1,50 @@
+[project]
+name = "arta-alerts"
+version = "0.1.0"
+description = "Emails who takes care of the ARTA projects about new accounts and about traffic or error spikes."
+authors = [{ name = "Ariel Menezes", email = "69123486+ArielMAJ@users.noreply.github.com" }]
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.139",
+  "uvicorn[standard]>=0.40",
+  "pydantic>=2.12",
+  "httpx>=0.28",
+  "loguru>=0.7",
+  "alembic>=1.17",
+  "sqlalchemy[asyncio]>=2.0.40",
+  "asyncpg>=0.30",
+  "fastapi-async-sqlalchemy>=0.7",
+  "tzdata",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-asyncio>=1", "pytest-cov>=6", "ruff>=0.14", "pip-audit>=2.9"]
+
+[tool.uv]
+package = false
+# Time for others to find out that a new version is malicious
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "SIM", "DTZ"]
+ignore = ["B008", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/config/loguru.py" = ["E501"]
+"tests/*" = ["S105", "S106", "E501", "DTZ"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.coverage.run]
+branch = true
+# The database runs in greenlets
+concurrency = ["greenlet", "thread"]
+source = ["src"]
+omit = ["src/database/alembic/*"]
