@@ -1,0 +1,82 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: alerts_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s
+          --health-retries 20
+    steps:
+      # actions/checkout can't read the format of this repository
+      - name: Get the code
+        run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+      - run: pipx install uv==0.11.32
+      - run: uv sync --locked --python 3.12
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - name: requirements.txt is the one of uv.lock
+        run: uv export --no-dev --no-hashes --no-header -q | diff - requirements.txt
+      - name: The migrations give what the models say
+        run: uv run alembic upgrade head && uv run alembic check
+        env: { POSTGRES_DATABASE: alerts_test }
+      - run: uv run pytest --cov
+      - name: The migrations can be undone
+        run: uv run alembic downgrade base
+        env: { POSTGRES_DATABASE: alerts_test }
+      - name: Show the coverage in the report
+        if: always()
+        run: |
+          {
+            echo "## Test coverage"
+            uv run coverage report --format=markdown --skip-covered --sort=cover
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # actions/checkout can't read the format of this repository
+      - name: Get the code
+        run: |
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" .
+          git fetch --quiet origin "$GITHUB_REF"
+          git -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+      - name: It starts, without root and with a read-only disk
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: It answers, with its database, and only to who has a key
+        run: |
+          curl -fsS http://localhost:3000/health
+          curl -fsS http://localhost:3000/ready
+          for path in alerts check; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:3000/$path")" = 401
+          done
+          test "$(docker compose exec -T alerts id -u)" = 1000
+      - name: What it said
+        if: failure()
+        run: docker compose logs --tail 100
