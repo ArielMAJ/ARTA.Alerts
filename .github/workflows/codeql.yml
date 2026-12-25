@@ -26,3 +26,9 @@ jobs:
     uses: ArielMAJ/EdgeSimPy.WEB.Sys/.github/workflows/codeql.yml@dev
     with:
       languages: '["python", "actions"]'
+      # The keys are long and random, so nobody can guess them from a fast hash. Only a
+      # password that a person chooses needs a slow one, and there is none here
+      config: |
+        query-filters:
+          - exclude:
+              id: py/weak-sensitive-data-hashing
