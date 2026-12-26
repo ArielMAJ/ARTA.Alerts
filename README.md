@@ -25,7 +25,7 @@ Only other services call it, each with its own key in `API-KEY`. Here there are 
 |---|---|---|
 | `POST /signups` | ARTA.SSO | A new account. Sent again before the email goes, it changes what the email says |
 | `GET /alerts`, `PUT /alerts` | ARTA.Backoffice | The rules, how many accounts there were, and what isn't working |
-| `GET /check` | Vercel, every 15 minutes | Sends what is due. Its key is `CRON_SECRET` |
+| `GET /check` | Nobody yet: no schedule is set | Sends what is due. Its key is `CRON_SECRET` |
 | `GET /health`, `GET /ready` | Anyone | It is running, and its database answers |
 
 ```json

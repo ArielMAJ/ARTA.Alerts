@@ -39,6 +39,8 @@ flowchart TD
 
 ## 3. A check
 
+It is made to be asked for every 15 minutes, but no schedule is set yet, so nothing asks for it.
+
 ```mermaid
 sequenceDiagram
     participant SSO as ARTA.SSO

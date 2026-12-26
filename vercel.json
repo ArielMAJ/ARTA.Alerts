@@ -2,7 +2,6 @@
   "regions": ["gru1"],
   "builds": [{ "src": "/src/vercel.py", "use": "@vercel/python" }],
   "routes": [{ "src": "/(.*)", "dest": "/src/vercel.py" }],
-  "crons": [{ "path": "/check", "schedule": "3-59/15 * * * *" }],
   "git": {
     "deploymentEnabled": { "**": false, "main": true, "release/**": true }
   }
